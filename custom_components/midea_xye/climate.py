@@ -71,7 +71,7 @@ class XyeClimate(XyeEntity, RestoreClimate):
     _attr_name = None  # the unit's main feature: named after the device
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 1
-    _attr_hvac_modes = [*MODE_TO_HVAC.values(), HVACMode.HEAT_COOL]
+    _attr_hvac_modes = [*MODE_TO_HVAC.values()]  # no heat_cool: in it Home Assistant commands the unit by itself
     _attr_fan_modes = [FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH]
     _attr_preset_modes = [PRESET_NONE, PRESET_ECO]
     _attr_swing_modes = [SWING_OFF, SWING_ON]
@@ -149,7 +149,6 @@ class XyeClimate(XyeEntity, RestoreClimate):
     def supported_features(self) -> ClimateEntityFeature:
         features = (
             ClimateEntityFeature.TARGET_TEMPERATURE
-            | ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
             | ClimateEntityFeature.FAN_MODE
             | ClimateEntityFeature.PRESET_MODE
             | ClimateEntityFeature.TURN_ON

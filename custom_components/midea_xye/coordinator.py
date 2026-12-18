@@ -78,6 +78,7 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
         self.addresses: list[int] = list(entry.data[CONF_UNITS])
         self._last_answer = dict.fromkeys(self.addresses, time.monotonic())
         self._requests: dict[int, Request] = {}
+        self._cycle: dict[int, UnitStatus | None] = {}  # what the poll in progress will return
         self.outdoor_device_id: str | None = None  # the hub device, registered at setup
         bus.on_foreign_master = self._foreign_master_heard
 
@@ -100,7 +101,7 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
         return f"{ISSUE_ANOTHER_MASTER}_{self.config_entry.entry_id}"
 
     async def _async_update_data(self) -> dict[int, UnitStatus | None]:
-        data: dict[int, UnitStatus | None] = dict(self.data or dict.fromkeys(self.addresses))
+        data = self._cycle = dict(self.data or dict.fromkeys(self.addresses))
         answered = False
         for address in self.addresses:
             try:
@@ -189,4 +190,6 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
             ) from err
         self._last_answer[address] = time.monotonic()
         self._requests[address] = request
-        self.async_set_updated_data({**(self.data or {}), address: self._shown(address, new)})
+        # A poll in progress may have read this unit before the set: without this its end would bring the old state back
+        self._cycle[address] = shown = self._shown(address, new)
+        self.async_set_updated_data({**(self.data or {}), address: shown})
