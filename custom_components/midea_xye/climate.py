@@ -71,7 +71,8 @@ class XyeClimate(XyeEntity, RestoreClimate):
     _attr_name = None  # the unit's main feature: named after the device
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = 1
-    _attr_hvac_modes = [*MODE_TO_HVAC.values()]  # no heat_cool: in it Home Assistant commands the unit by itself
+    # Palalab fork: no heat_cool, in it Home Assistant commands the unit by itself
+    _attr_hvac_modes = [*MODE_TO_HVAC.values()]
     _attr_fan_modes = [FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH]
     _attr_preset_modes = [PRESET_NONE, PRESET_ECO]
     _attr_swing_modes = [SWING_OFF, SWING_ON]
@@ -153,9 +154,10 @@ class XyeClimate(XyeEntity, RestoreClimate):
             | ClimateEntityFeature.PRESET_MODE
             | ClimateEntityFeature.TURN_ON
             | ClimateEntityFeature.TURN_OFF
+            # Palalab fork: offered on every unit. Some VRF indoor units take the swing flag without the capability
+            # bit, and a unit without louvers ignores the flag.
+            | ClimateEntityFeature.SWING_MODE
         )
-        if (status := self.status) is not None and status.has_swing:
-            features |= ClimateEntityFeature.SWING_MODE
         return features
 
     @property

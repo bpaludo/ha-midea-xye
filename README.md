@@ -3,6 +3,17 @@
 > **Unofficial and experimental. Provided "as is", without any warranty; use it at your own risk.** XYE is an
 > undocumented protocol; everything here is reverse engineered. Not affiliated with Midea.
 
+> **This is a fork** of [Alexa-RR/ha-midea-xye](https://github.com/Alexa-RR/ha-midea-xye) (Apache 2.0), kept by
+> Palalab for one 12-unit VRF installation. All credit for the integration goes to its author. Changes on top of
+> v0.2.0, each marked "Palalab fork" in the code:
+>
+> * `0.2.0-palalab.1`: a set made while a poll is running is no longer overwritten by the poll's end (it could switch
+>   a unit off); `heat_cool` is not offered.
+> * `0.2.0-palalab.2`: auto reported as `0x91` and low fan reported as `0x03` are read as auto and low; swing is
+>   offered on every unit; a set on a unit in an unknown mode is refused instead of switching it off.
+>
+> Use the original unless you need these changes.
+
 Home Assistant becomes the master of a Midea **XYE** bus: the RS-485 line (terminals **X**, **Y**, **E**) that Midea
 VRF and ducted indoor units use to talk to a CCM central controller. Every indoor unit on the bus becomes a device
 with a climate entity, its coil temperatures and its error and protection codes, without the CCM and without the

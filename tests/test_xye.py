@@ -13,6 +13,8 @@ from custom_components.midea_xye.xye import (
     is_request,
     is_valid,
     parse_reply,
+    reply_fan,
+    reply_mode,
     split_frames,
 )
 from xye_simulator import SimUnit, XyeSimulator
@@ -96,3 +98,23 @@ def test_split_frames_in_pieces_back_to_back_and_with_junk():
         junk += j
     assert frames == [q, r] and bytes(buf) == q[:5]
     assert b"".join(junk) == b"\x00\xaa\x13"
+
+
+def test_reply_mode_reads_0x91_as_auto():
+    """Palalab fork: some units report auto as 0x91; an unknown powered mode stays unknown, and off stays off."""
+    assert reply_mode(0x91) == Mode.AUTO and reply_mode(0x98) == Mode.AUTO
+    assert [reply_mode(m) for m in Mode] == list(Mode)
+    assert reply_mode(0xA0) == 0xA0 and reply_mode(0x08) == 0x08 and reply_mode(0x10) == 0x10
+
+
+def test_reply_fan_reads_0x03_as_low():
+    """Palalab fork: some units report low fan as 0x03; the auto bit is kept."""
+    assert reply_fan(0x03) == Fan.LOW and reply_fan(0x83) == Fan.AUTO | Fan.LOW
+    assert [reply_fan(f) for f in (0x01, 0x02, 0x04, 0x80, 0x82)] == [0x01, 0x02, 0x04, 0x80, 0x82]
+
+
+def test_parse_reply_applies_both():
+    sim = XyeSimulator(units={3: SimUnit(mode=0x91, fan=0x03, setpoint=22)})
+    status = parse_reply(sim.reply(3, Command.QUERY))
+    assert (status.mode, status.fan_speed, status.fan_auto, status.powered) == (Mode.AUTO, 4, False, True)
+    assert status.raw[8] == 0x91 and status.raw[9] == 0x03

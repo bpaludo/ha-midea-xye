@@ -142,6 +142,9 @@
     "another_master": {
       "message": "Another master is polling the XYE bus; not transmitting until it is removed."
     },
+    "unknown_mode": {
+      "message": "Indoor unit {address} reports a mode this integration does not know ({mode}). Choose a mode first."
+    },
     "no_reply": {
       "message": "No indoor unit on the XYE bus is answering."
     },

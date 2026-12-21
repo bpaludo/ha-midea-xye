@@ -168,6 +168,13 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="unit_unavailable", translation_placeholders={"address": str(address)}
             )
+        if mode is None and status.powered and status.mode not in Mode._value2member_map_:
+            # Palalab fork: a set carries the whole state, and an unknown mode would go out as off
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_mode",
+                translation_placeholders={"address": str(address), "mode": f"0x{status.mode:02X}"},
+            )
         # status is what Home Assistant shows, so a change made while an earlier one is still on its way builds on it
         request = Request(
             mode=mode if mode is not None else Mode(status.mode) if status.mode in Mode._value2member_map_ else Mode.OFF,
@@ -190,6 +197,7 @@ class XyeCoordinator(DataUpdateCoordinator[dict[int, UnitStatus | None]]):
             ) from err
         self._last_answer[address] = time.monotonic()
         self._requests[address] = request
-        # A poll in progress may have read this unit before the set: without this its end would bring the old state back
+        # Palalab fork: a poll in progress may have read this unit before the set; without this its end would bring the
+        # old state back
         self._cycle[address] = shown = self._shown(address, new)
         self.async_set_updated_data({**(self.data or {}), address: shown})

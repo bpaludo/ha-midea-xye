@@ -51,6 +51,10 @@ class Command(IntEnum):
 
 
 MODE_POWER = 0x80  # bit 7 of the mode byte: a reply's mode without it is off (08 is seen while cool switches off)
+# Palalab fork: some units report auto as 0x91 (0x80 | 0x10 | 0x01) and low fan as 0x03 (HomeOps, PROTOCOL.md, "Mode
+# Values"). A reply is read into the encoding of a set request, so the rest of the code sees one value for each.
+MODE_AUTO_FLAG = 0x10
+FAN_LOW_ALT = 0x03
 
 
 class Mode(IntEnum):
@@ -157,6 +161,21 @@ def build_set(
     return build_request(Command.SET, address, master, bytes(payload))
 
 
+def reply_mode(raw: int) -> int:
+    """A reply's mode byte as a set request would send it: a powered mode with the auto flag (0x91) is auto.
+
+    Any other mode is kept as reported, so an unknown one stays unknown instead of being guessed.
+    """
+    if raw & MODE_POWER and raw not in Mode._value2member_map_ and raw & MODE_AUTO_FLAG:
+        return Mode.AUTO
+    return raw
+
+
+def reply_fan(raw: int) -> int:
+    """A reply's fan byte with low as 0x04, the value a set request sends; the auto bit is kept."""
+    return (raw & 0xF0) | Fan.LOW if raw & 0x0F == FAN_LOW_ALT else raw
+
+
 def _temperature(raw: int, profile: Profile) -> float | None:
     if raw == TEMP_UNKNOWN or raw == 0:
         return None
@@ -253,8 +272,8 @@ def parse_reply(frame: bytes | bytearray, profile: Profile = DEFAULT_PROFILE) ->
         address=frame[4],
         command=frame[1],
         capabilities=frame[7],
-        mode=frame[8],
-        fan=frame[9],
+        mode=reply_mode(frame[8]),
+        fan=reply_fan(frame[9]),
         setpoint=None if frame[10] == 0xFF or setpoint == 0 else setpoint,
         room_temperature=_temperature(frame[11], profile),
         coil_inlet_temperature=_temperature(frame[12], profile),
